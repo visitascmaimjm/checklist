@@ -1,0 +1,21 @@
+{
+  "name": "Fiscalização e Agenda CMA",
+  "short_name": "CMA Mobile",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e9ecef",
+  "theme_color": "#004b87",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://drive.google.com/thumbnail?id=1gF1jO7-VnK3WKw3mwlcBFXfUgHzyPv4z&sz=w192",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://drive.google.com/thumbnail?id=1gF1jO7-VnK3WKw3mwlcBFXfUgHzyPv4z&sz=w512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

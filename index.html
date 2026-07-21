@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CMA - Fiscalização e Visitas</title>
+    
+    <!-- Configurações PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#004b87">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        /* ==========================================================================
+           1. ESTILOS GERAIS E LAYOUT
+           ========================================================================== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            padding-top: 60px;    /* Espaço para o cabeçalho fixo */
+            padding-bottom: 80px; /* Espaço para a barra de navegação inferior */
+        }
+        
+        /* Cabeçalho Fixo do App */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(135deg, #004b87, #002d51);
+            color: white;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 1000;
+        }
+        .app-header h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.5px; }
+        .app-header .status-indicator { font-size: 0.8rem; background: #008000; padding: 3px 8px; border-radius: 12px; }
+
+        /* Contêiner das Abas */
+        .tab-content { display: none; padding: 16px; max-width: 800px; margin: 0 auto; animation: fadeIn 0.2s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Cartões e Seções */
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            border: 1px solid #e1e4e8;
+        }
+        .card-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #004b87;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Form elements (Inputs, Selects, Botões) */
+        .form-group { margin-bottom: 14px; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; color: #495057; margin-bottom: 6px; }
+        input[type="text"], input[type="date"], input[type="time"], select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #fff;
+            transition: border-color 0.15s;
+        }
+        input:focus, select:focus, textarea:focus { border-color: #004b87; outline: none; }
+        
+        /* Checkboxes e Radios em formato de lista touch-friendly */
+        .check-group { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f1f1; }
+        .check-group input { width: 20px; height: 20px; margin-right: 12px; accent-color: #004b87; }
+        .check-group label { margin-bottom: 0; font-size: 0.95rem; font-weight: normal; }
+
+        /* Botões */
+        .btn {
+            display: inline-block;
+            width: 100%;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: bold;
+            text-align: center;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background-color: #004b87; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; margin-top: 8px; }
+        .btn-success { background-color: #28a745; color: white; }
+
+        /* Tabelas Responsivas para o Painel */
+        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #dee2e6; }
+        th { background-color: #f8f9fa; color: #495057; font-weight: 600; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
+        .badge-pendente { background: #fff3cd; color: #856404; }
+        .badge-concluido { background: #d4edda; color: #155724; }
+
+        /* ==========================================================================
+           2. BARRA DE NAVEGAÇÃO INFERIOR (PWA)
+           ========================================================================== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 65px;
+            background: #ffffff;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+            z-index: 10000;
+            border-top: 1px solid #e9ecef;
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #6c757d;
+            text-decoration: none;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.2s;
+            user-select: none;
+        }
+        .nav-item.active { color: #004b87; }
+        .nav-icon { font-size: 1.3rem; margin-bottom: 2px; }
+    </style>
+</head>
+<body>
+
+    <!-- CABEÇALHO SUPERIOR FIXO -->
+    <header class="app-header">
+        <h1>🏥 CMA Mobile</h1>
+        <span class="status-indicator" id="status-conexao">Online</span>
+    </header>
+
+    <!-- ==========================================================================
+       ABA 1: AGENDA DE VISITAS
+       ========================================================================== -->
+    <main id="aba-agenda" class="tab-content active">
+        <div class="card">
+            <div class="card-title">📅 Nova Programação de Visita</div>
+            <form id="form-agenda" onsubmit="event.preventDefault(); salvarAgendamento();">
+                <div class="form-group">
+                    <label for="agenda-data">Data da Visita:</label>
+                    <input type="date" id="agenda-data" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="agenda-fiscal">Inspetor / Fiscal Responsável:</label>
+                    <select id="agenda-fiscal" required>
+                        <option value="">Selecione um fiscal...</option>
+                        <option value="Marcos Magalhães">Marcos Magalhães</option>
+                        <!-- Adicione mais fiscais dinamicamente do Google Sheets -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="agenda-unidade">Unidade de Saúde / O.S.:</label>
+                    <select id="agenda-unidade" required>
+                        <option value="">Selecione a unidade...</option>
+                        <option value="IMAS Juliano Moreira">IMAS Juliano Moreira</option>
+                        <!-- Adicione mais unidades dinamicamente do Google Sheets -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="agenda-turno">Turno:</label>
+                    <select id="agenda-turno">
+                        <option value="Manhã">Manhã</option>
+                        <option value="Tarde">Tarde</option>
+                        <option value="Integral">Integral</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Agendar Visita</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📌 Visitas Programadas (Semana)</div>
+            <div class="table-responsive">
+                <table id="tabela-agenda-resumo">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Unidade</th>
+                            <th>Fiscal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>22/07</td>
+                            <td>IMAS Juliano Moreira</td>
+                            <td>Marcos M.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==========================================================================
+       ABA 2: RELATÓRIO DE VISITA TÉCNICA
+       ========================================================================== -->
+    <main id="aba-relatorio" class="tab-content">
+        <form id="form-relatorio" onsubmit="event.preventDefault(); enviarRelatorio();">
+            
+            <!-- Seção 1: Identificação -->
+            <div class="card">
+                <div class="card-title">📋 Identificação da Fiscalização</div>
+                <div class="form-group">
+                    <label for="rel-unidade">Unidade Auditada:</label>
+                    <select id="rel-unidade" onchange="verificarDependenciasUnidade()" required>
+                        <option value="">Selecione a unidade...</option>
+                        <option value="IMAS Juliano Moreira">IMAS Juliano Moreira</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="rel-data">Data de Execução:</label>
+                    <input type="date" id="rel-data" required>
+                </div>
+            </div>
+
+            <!-- Seção 2: Checklist Padrão -->
+            <div class="card">
+                <div class="card-title">✅ Checklist Padrão</div>
+                <div class="check-group">
+                    <input type="checkbox" id="chk-escala" name="chk-escala">
+                    <label for="chk-escala">Equipe médica completa conforme escala?</label>
+                </div>
+                <div class="check-group">
+                    <input type="checkbox" id="chk-triagem" name="chk-triagem">
+                    <label for="chk-triagem">Tempo de espera na triagem adequado?</label>
+                </div>
+                <div class="check-group">
+                    <input type="checkbox" id="chk-limpeza" name="chk-limpeza">
+                    <label for="chk-limpeza">Condições de higienização e limpeza adequadas?</label>
+                </div>
+            </div>
+
+            <!-- Seção 3: Farmácia (Exemplo de Lógica Condicional) -->
+            <div class="card" id="secao-farmacia">
+                <div class="card-title">💊 Inpeção de Farmácia e Estoque</div>
+                <div class="check-group">
+                    <input type="checkbox" id="chk-psicotropicos" name="chk-psicotropicos">
+                    <label for="chk-psicotropicos">Armazenamento de psicotrópicos sob chave?</label>
+                </div>
+                <div class="check-group">
+                    <input type="checkbox" id="chk-validade" name="chk-validade">
+                    <label for="chk-validade">Controle de validade de medicamentos em dia?</label>
+                </div>
+            </div>
+
+            <!-- Seção 4: Observações e Parecer -->
+            <div class="card">
+                <div class="card-title">📝 Observações e Não-Conformidades</div>
+                <div class="form-group">
+                    <textarea id="rel-obs" rows="4" placeholder="Descreva aqui as constatações técnicas, irregularidades ou observações adicionais..."></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-success">✅ Finalizar e Enviar Relatório</button>
+                <button type="button" class="btn btn-secondary" onclick="salvarRascunho()">💾 Salvar Rascunho Offline</button>
+            </div>
+        </form>
+    </main>
+
+    <!-- ==========================================================================
+       ABA 3: PAINEL DE ACOMPANHAMENTO (ESPELHO/MONITORAMENTO)
+       ========================================================================== -->
+    <main id="aba-painel" class="tab-content">
+        <div class="card">
+            <div class="card-title">📊 Status de Execução de Visitas</div>
+            <div class="form-group">
+                <input type="text" id="filtro-painel" placeholder="🔍 Filtrar por unidade ou fiscal..." onkeyup="filtrarTabela()">
+            </div>
+            
+            <div class="table-responsive">
+                <table id="tabela-painel">
+                    <thead>
+                        <tr>
+                            <th>Unidade / Data</th>
+                            <th>Inspetor</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo-tabela-painel">
+                        <!-- Dados injetados pelo Google Apps Script -->
+                        <tr>
+                            <td>
+                                <strong>IMAS Juliano Moreira</strong><br>
+                                <small style="color:#6c757d;">20/07/2026</small>
+                            </td>
+                            <td>Marcos M.</td>
+                            <td><span class="badge badge-concluido">Concluído</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Unidade de Saúde B</strong><br>
+                                <small style="color:#6c757d;">22/07/2026</small>
+                            </td>
+                            <td>Equipe O.S.</td>
+                            <td><span class="badge badge-pendente">Agendado</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==========================================================================
+       BARRA DE NAVEGAÇÃO INFERIOR
+       ========================================================================== -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="mudarAba('aba-agenda', this)">
+            <span class="nav-icon">📅</span>
+            <span>Agenda</span>
+        </div>
+        <div class="nav-item" onclick="mudarAba('aba-relatorio', this)">
+            <span class="nav-icon">📋</span>
+            <span>Relatório</span>
+        </div>
+        <div class="nav-item" onclick="mudarAba('aba-painel', this); carregarDadosPainel();">
+            <span class="nav-icon">📊</span>
+            <span>Painel</span>
+        </div>
+    </nav>
+
+    <!-- ==========================================================================
+       3. LÓGICA E JAVASCRIPT INTEGRADO
+       ========================================================================== -->
+    <script>
+        // CONFIGURAÇÃO DO GOOGLE APPS SCRIPT
+        const SCRIPT_URL = "COLE_AQUI_O_LINK_DO_SEU_WEB_APP_DO_APPS_SCRIPT";
+
+        // 1. CONTROLE DE ABAS (PWA NAVIGATION)
+        function mudarAba(idAba, elementoClicado) {
+            // Oculta todas as abas
+            document.querySelectorAll('.tab-content').forEach(aba => aba.classList.remove('active'));
+            // Remove o foco dos botões inferiores
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            // Ativa a aba e o botão selecionado
+            document.getElementById(idAba).classList.add('active');
+            elementoClicado.classList.add('active');
+            
+            // Retorna ao topo da página suavemente
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 2. EXEMPLO DE LÓGICA CONDICIONAL NO RELATÓRIO
+        function verificarDependenciasUnidade() {
+            const unidade = document.getElementById('rel-unidade').value;
+            const secaoFarmacia = document.getElementById('secao-farmacia');
+            
+            // Exemplo: Oculta a seção de farmácia se a unidade não possuir esse setor
+            if (unidade === "UNIDADE_SEM_FARMACIA") {
+                secaoFarmacia.style.display = 'none';
+            } else {
+                secaoFarmacia.style.display = 'block';
+            }
+        }
+
+        // 3. COMUNICAÇÃO COM O GOOGLE SHEETS (VIA APPS SCRIPT)
+        function salvarAgendamento() {
+            const dados = {
+                acao: "criar_agendamento",
+                data: document.getElementById('agenda-data').value,
+                fiscal: document.getElementById('agenda-fiscal').value,
+                unidade: document.getElementById('agenda-unidade').value,
+                turno: document.getElementById('agenda-turno').value
+            };
+
+            enviarParaNuvem(dados, "Agendamento realizado com sucesso!");
+        }
+
+        function enviarRelatorio() {
+            const dados = {
+                acao: "salvar_relatorio",
+                unidade: document.getElementById('rel-unidade').value,
+                data: document.getElementById('rel-data').value,
+                observacoes: document.getElementById('rel-obs').value
+                // Adicione os outros checks aqui
+            };
+
+            enviarParaNuvem(dados, "Relatório técnico enviado para o Google Sheets!");
+        }
+
+        function enviarParaNuvem(payload, mensagemSucesso) {
+            if (!SCRIPT_URL || SCRIPT_URL === "COLE_AQUI_O_LINK_DO_SEU_WEB_APP_DO_APPS_SCRIPT") {
+                alert("AVISO: Configure a SCRIPT_URL no Javascript com o link do seu Google Apps Script para salvar online.");
+                console.log("Dados que seriam enviados:", payload);
+                return;
+            }
+
+            // Exibe um feedback visual (opcional)
+            document.getElementById('status-conexao').innerText = "Enviando...";
+            document.getElementById('status-conexao').style.background = "#ffc107";
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(() => {
+                alert(mensagemSucesso);
+                document.getElementById('status-conexao').innerText = "Online";
+                document.getElementById('status-conexao').style.background = "#008000";
+            })
+            .catch(err => {
+                alert("Erro ao enviar. Verifique sua conexão.");
+                console.error("Erro no fetch:", err);
+                document.getElementById('status-conexao').innerText = "Offline";
+                document.getElementById('status-conexao').style.background = "#dc3545";
+            });
+        }
+
+        // 4. CARREGAMENTO DO PAINEL (LEITURA DO SHEETS)
+        function carregarDadosPainel() {
+            if (!SCRIPT_URL || SCRIPT_URL === "COLE_AQUI_O_LINK_DO_SEU_WEB_APP_DO_APPS_SCRIPT") return;
+
+            fetch(`${SCRIPT_URL}?acao=listar_painel`)
+                .then(res => res.json())
+                .then(dados => {
+                    const tbody = document.getElementById('corpo-tabela-painel');
+                    tbody.innerHTML = ""; // Limpa tabela atual
+                    
+                    dados.forEach(item => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><strong>${item.unidade}</strong><br><small style="color:#6c757d;">${item.data}</small></td>
+                                <td>${item.fiscal}</td>
+                                <td><span class="badge badge-${item.status.toLowerCase()}">${item.status}</span></td>
+                            </tr>
+                        `;
+                    });
+                })
+                .catch(err => console.error("Erro ao carregar painel:", err));
+        }
+
+        // 5. SALVAR RASCUNHO OFFLINE (LOCALSTORAGE)
+        function salvarRascunho() {
+            const rascunho = {
+                unidade: document.getElementById('rel-unidade').value,
+                data: document.getElementById('rel-data').value,
+                obs: document.getElementById('rel-obs').value
+            };
+            localStorage.setItem('rascunho_cma_relatorio', JSON.stringify(rascunho));
+            alert("Rascunho salvo no celular! Você pode continuar o preenchimento mais tarde.");
+        }
+
+        // 6. REGISTRO DO SERVICE WORKER (PARA INSTALAR NO CELULAR)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registrado!', reg))
+                    .catch(err => console.error('Erro no Service Worker:', err));
+            });
+        }
+    </script>
+</body>
+</html>
